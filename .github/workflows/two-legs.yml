@@ -69,6 +69,23 @@ jobs:
             $r = Invoke-WebRequest -Uri $http -TimeoutSec 20 -SkipHttpErrorCheck
             "RELAY-HTTP-STATUS: $($r.StatusCode)"
           } catch { "RELAY-HTTP-ERROR: $($_.Exception.Message)" }
+      - name: Transit probe (TCP 4001, non-gating)
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          $h = 'transit.magic-wormhole.io'
+          $p = 4001
+          "TRANSIT-TARGET: $h`:$p"
+          try {
+            $dns = [System.Net.Dns]::GetHostAddresses($h) | ForEach-Object { $_.IPAddressToString }
+            "TRANSIT-DNS: " + ($dns -join ',')
+          } catch { "TRANSIT-DNS-ERROR: $($_.Exception.Message)" }
+          try {
+            $c = New-Object System.Net.Sockets.TcpClient
+            $ok = $c.ConnectAsync($h, $p).Wait(15000)
+            if ($ok -and $c.Connected) { "TRANSIT-TCP: connected within 15s" } else { "TRANSIT-TCP: NOT connected (15s wait)" }
+            $c.Close()
+          } catch { "TRANSIT-TCP-ERROR: " + $_.Exception.GetBaseException().Message }
       - name: Host leg
         shell: bash
         env:
@@ -98,6 +115,10 @@ jobs:
             echo "### host leg"
             echo '```'
             tail -30 src/host-leg.log 2>/dev/null || echo "no host-leg.log"
+            echo '```'
+            echo "### host twisted log (last 40)"
+            echo '```'
+            tail -40 src/tawasul-twisted.log 2>/dev/null || echo "no tawasul-twisted.log"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
@@ -141,6 +162,23 @@ jobs:
             $r = Invoke-WebRequest -Uri $http -TimeoutSec 20 -SkipHttpErrorCheck
             "RELAY-HTTP-STATUS: $($r.StatusCode)"
           } catch { "RELAY-HTTP-ERROR: $($_.Exception.Message)" }
+      - name: Transit probe (TCP 4001, non-gating)
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          $h = 'transit.magic-wormhole.io'
+          $p = 4001
+          "TRANSIT-TARGET: $h`:$p"
+          try {
+            $dns = [System.Net.Dns]::GetHostAddresses($h) | ForEach-Object { $_.IPAddressToString }
+            "TRANSIT-DNS: " + ($dns -join ',')
+          } catch { "TRANSIT-DNS-ERROR: $($_.Exception.Message)" }
+          try {
+            $c = New-Object System.Net.Sockets.TcpClient
+            $ok = $c.ConnectAsync($h, $p).Wait(15000)
+            if ($ok -and $c.Connected) { "TRANSIT-TCP: connected within 15s" } else { "TRANSIT-TCP: NOT connected (15s wait)" }
+            $c.Close()
+          } catch { "TRANSIT-TCP-ERROR: " + $_.Exception.GetBaseException().Message }
       - name: Client leg
         shell: bash
         env:
@@ -179,5 +217,9 @@ jobs:
             echo "### client leg"
             echo '```'
             tail -40 src/guest-leg.log 2>/dev/null || echo "no guest-leg.log"
+            echo '```'
+            echo "### client twisted log (last 40)"
+            echo '```'
+            tail -40 src/tawasul-twisted.log 2>/dev/null || echo "no tawasul-twisted.log"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
