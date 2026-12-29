@@ -1,0 +1,96 @@
+name: runner-desktop-shot
+
+# Captures a REAL screenshot of the windows-latest runner's desktop with
+# System.Windows.Forms + System.Drawing (CopyFromScreen), prints verbatim
+# errors, uploads the PNG as an artifact, and also commits a base64 copy so
+# the image itself can be retrieved and inspected outside the runner.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  shot:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Capture real desktop method 1 (System.Windows.Forms + System.Drawing)
+        shell: pwsh
+        run: |
+          "SHOT-HOST: $env:COMPUTERNAME  SESSION: $env:SESSIONNAME  USER: $env:USERNAME"
+          try {
+            Add-Type -AssemblyName System.Windows.Forms
+            Add-Type -AssemblyName System.Drawing
+            $vs = [System.Windows.Forms.SystemInformation]::VirtualScreen
+            "SHOT-BOUNDS: X=$($vs.X) Y=$($vs.Y) W=$($vs.Width) H=$($vs.Height)"
+            $bmp = New-Object System.Drawing.Bitmap($vs.Width, $vs.Height)
+            $g = [System.Drawing.Graphics]::FromImage($bmp)
+            $g.CopyFromScreen($vs.Left, $vs.Top, 0, 0, $bmp.Size)
+            $g.Dispose()
+            New-Item -ItemType Directory -Force -Path shots | Out-Null
+            $bmp.Save("$PWD\shots\runner-desktop.png", [System.Drawing.Imaging.ImageFormat]::Png)
+            $bmp.Dispose()
+            $f = Get-Item "$PWD\shots\runner-desktop.png"
+            "SHOT-OK-METHOD1: $($f.Length) bytes"
+          } catch {
+            "SHOT-FAIL-METHOD1: " + $_.Exception.GetType().FullName + ": " + $_.Exception.Message
+          }
+
+      - name: Capture real desktop method 2 fallback (GetSystemMetrics + CopyFromScreen)
+        if: ${{ hashFiles('shots/runner-desktop.png') == '' }}
+        shell: pwsh
+        run: |
+          try {
+            Add-Type -AssemblyName System.Drawing
+            Add-Type -TypeDefinition "using System; using System.Runtime.InteropServices; public class D { [DllImport(`"user32.dll`")] public static extern int GetSystemMetrics(int n); }"
+            $w = [D]::GetSystemMetrics(78)
+            $h = [D]::GetSystemMetrics(79)
+            "SHOT-BOUNDS-M2: W=$w H=$h"
+            $bmp = New-Object System.Drawing.Bitmap($w, $h)
+            $g = [System.Drawing.Graphics]::FromImage($bmp)
+            $g.CopyFromScreen(0, 0, 0, 0, $bmp.Size)
+            $g.Dispose()
+            New-Item -ItemType Directory -Force -Path shots | Out-Null
+            $bmp.Save("$PWD\shots\runner-desktop.png", [System.Drawing.Imaging.ImageFormat]::Png)
+            $bmp.Dispose()
+            "SHOT-OK-METHOD2: " + (Get-Item "$PWD\shots\runner-desktop.png").Length + " bytes"
+          } catch {
+            "SHOT-FAIL-METHOD2: " + $_.Exception.GetType().FullName + ": " + $_.Exception.Message
+          }
+
+      - name: Evidence (file props + visible windows)
+        shell: pwsh
+        run: |
+          Get-ChildItem shots -ErrorAction SilentlyContinue | ForEach-Object { "SHOT-FILE: $($_.Name) $($_.Length) bytes" }
+          "SHOT-WINDOWS:"
+          Get-Process | Where-Object { $_.MainWindowTitle } | Select-Object -First 10 -Property ProcessName, MainWindowTitle | ForEach-Object { "  " + $_.ProcessName + " :: " + $_.MainWindowTitle }
+
+      - name: Commit base64 copy so the image can be retrieved outside the runner
+        shell: pwsh
+        run: |
+          if (Test-Path "shots\runner-desktop.png") {
+            $b64 = [Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD\shots\runner-desktop.png"))
+            Set-Content -Path "shots\runner-desktop.png.b64" -Value $b64 -NoNewline
+            "SHOT-B64-LEN: " + $b64.Length
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add shots
+            git commit -m "runner desktop screenshot (base64 copy for retrieval)"
+            if ($LASTEXITCODE -ne 0) { "SHOT-GIT: nothing to commit" }
+            git push
+            "SHOT-GIT-PUSH-EXIT: $LASTEXITCODE"
+          } else {
+            "SHOT-NO-FILE: no screenshot to commit"
+          }
+
+      - name: Upload screenshot artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: runner-desktop
+          path: shots/runner-desktop.png
+          if-no-files-found: warn
