@@ -56,7 +56,7 @@ jobs:
           ( cd src && sha256sum -c MANIFEST.sha256 | tail -3 )
       - name: Install
         shell: bash
-        run: pip install magic-wormhole==0.24.0
+        run: pip install magic-wormhole==0.24.0 noiseprotocol==0.3.1
       - name: Relay probe (verbatim HTTP status, non-gating)
         shell: pwsh
         continue-on-error: true
@@ -149,7 +149,7 @@ jobs:
           ( cd src && sha256sum -c MANIFEST.sha256 | tail -3 )
       - name: Install
         shell: bash
-        run: pip install magic-wormhole==0.24.0
+        run: pip install magic-wormhole==0.24.0 noiseprotocol==0.3.1
       - name: Relay probe (verbatim HTTP status, non-gating)
         shell: pwsh
         continue-on-error: true
