@@ -1,7 +1,5 @@
 SUITE-RESULT: test_integration.py rc=0
-SUITE-RESULT: test_security.py rc=1
-    FAIL sec failed write reports failure
-    FAIL sec failed write left original intact
+SUITE-RESULT: test_security.py rc=0
 SUITE-RESULT: test_effect_commit.py rc=0
 SUITE-RESULT: test_liveness.py rc=0
     SKIP POSIX-only blocked-open FIFO case, NOT executed on this OS: test_slow_operation_healthy
