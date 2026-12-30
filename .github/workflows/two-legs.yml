@@ -218,6 +218,7 @@ jobs:
             git add shots
             git commit -m "client received frame (base64 copy for retrieval)"
             if ($LASTEXITCODE -ne 0) { "FRAME-GIT: nothing to commit" }
+            git pull --rebase --autostash origin main
             git push
             "FRAME-GIT-PUSH-EXIT: $LASTEXITCODE"
           } else {
