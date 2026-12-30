@@ -1,25 +1,18 @@
-SUITE-RESULT: test_integration.py rc=1
-    FAIL t3 read approved+executed in read_only
-    FAIL t4 backup created before modify | []
-    FAIL t4 read-back equals written content
-    FAIL t4b retry announced before each re-attempt | ['RETRY:w1:2', 'RETRY:w1:3', 'RETRY:w2:2']
-    FAIL t4b w1 first attempt failed with restore recorded, second succeeded | [{'ts': '2026-12-30T13:16:09', 'event': 'action_result', 'action_id': 'w1', 'ok': False, 'sha256': None, 'size': None, 'backup': None, 'restored_from': None, 'content_b64': None, 'attempt': 1}, {'ts': '2026-12-30T13:16:09', 'event': 'action_result', 'action_id': 'w1', 'ok': False, 'sha256': None, 'size': None, 'backup': None, 'restored_from': None, 'content_b64': None, 'attempt': 2}, {'ts': '2026-12-30T13:16:10', 'event': 'action_result', 'action_id': 'w1', 'ok': False, 'sha256': None, 'size': None, 'backup': None, 'restored_from': None, 'content_b64': None, 'attempt': 3}]
-    FAIL t4b retry achieved the requested write (until success)
-    FAIL t4b read-back after retry equals intended content
+SUITE-RESULT: test_integration.py rc=0
 SUITE-RESULT: test_security.py rc=1
-    FAIL sec host survives malformed input and still works
+    FAIL sec failed write reports failure
+    FAIL sec failed write left original intact
 SUITE-RESULT: test_effect_commit.py rc=0
-SUITE-RESULT: test_liveness.py rc=1
+SUITE-RESULT: test_liveness.py rc=0
     SKIP POSIX-only blocked-open FIFO case, NOT executed on this OS: test_slow_operation_healthy
-    Traceback (most recent call last):
+    SKIP POSIX-only blocked-open FIFO case, NOT executed on this OS: test_slow_operation_silent
 SUITE-RESULT: test_endpoint_owner.py rc=0
 SUITE-RESULT: test_write_safety.py rc=0
 SUITE-RESULT: test_close_safety.py rc=0
 SUITE-RESULT: test_revocation.py rc=0
 SUITE-RESULT: test_revocation_gate.py rc=0
 SUITE-RESULT: test_screenshare.py rc=0
-SUITE-RESULT: test_openapp.py rc=1
-    Traceback (most recent call last):
+SUITE-RESULT: test_openapp.py rc=0
 SUITE-RESULT: test_attachments.py rc=0
 SUITE-RESULT: test_capture_ack.py rc=0
 SUITE-RESULT: test_pair_diag.py rc=0
