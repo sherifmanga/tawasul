@@ -53,8 +53,8 @@ jobs:
         shell: bash
         run: |
           mkdir src
-          tr -d '\r\n' < "source.tgz (3).b64" | base64 -d > src.tgz
-          echo "0672040dab1f56220afa6077a24ee71fb4397066f01a8e0cec91f2f992868a7c  src.tgz" | sha256sum -c -
+          tr -d '\r\n' < "source-v3.tgz.b64" | base64 -d > src.tgz
+          echo "55d7f9988866a230ed06ac906d65306cf300559330ac7808c61b370e22fce2af  src.tgz" | sha256sum -c -
           tar xzf src.tgz -C src
           ( cd src && sha256sum -c MANIFEST.sha256 | tail -3 )
       - name: Install
@@ -146,8 +146,8 @@ jobs:
         shell: bash
         run: |
           mkdir src
-          tr -d '\r\n' < "source.tgz (3).b64" | base64 -d > src.tgz
-          echo "0672040dab1f56220afa6077a24ee71fb4397066f01a8e0cec91f2f992868a7c  src.tgz" | sha256sum -c -
+          tr -d '\r\n' < "source-v3.tgz.b64" | base64 -d > src.tgz
+          echo "55d7f9988866a230ed06ac906d65306cf300559330ac7808c61b370e22fce2af  src.tgz" | sha256sum -c -
           tar xzf src.tgz -C src
           ( cd src && sha256sum -c MANIFEST.sha256 | tail -3 )
       - name: Install
