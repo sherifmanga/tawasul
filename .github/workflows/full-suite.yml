@@ -8,6 +8,9 @@ name: full-suite
 on:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   suites-windows:
     runs-on: windows-latest
@@ -32,6 +35,8 @@ jobs:
         shell: bash
         run: |
           cd src
+          RES="$GITHUB_WORKSPACE/suite-results-windows.txt"
+          : > "$RES"
           run_suite() {
             name="$1"; shift
             echo "=== SUITE $name ==="
@@ -39,13 +44,24 @@ jobs:
             "$@" 2>&1 | tee "/tmp/$name.log"
             rc=${PIPESTATUS[0]}
             set -e
-            echo "SUITE-RESULT: $name rc=$rc"
+            echo "SUITE-RESULT: $name rc=$rc" | tee -a "$RES"
+            grep -E "^(FAIL|ERROR|Traceback|SKIP)" "/tmp/$name.log" | head -15 | sed 's/^/    /' >> "$RES" || true
             { echo "#### $name — rc=$rc"; echo '```'; tail -12 "/tmp/$name.log"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           }
           set -e
           for t in test_integration.py test_security.py test_effect_commit.py test_liveness.py test_endpoint_owner.py test_write_safety.py test_close_safety.py test_revocation.py test_revocation_gate.py test_screenshare.py test_openapp.py test_attachments.py test_capture_ack.py test_pair_diag.py test_wormhole_transport.py; do
             run_suite "$t" python "$t"
           done
+      - name: Commit suite results
+        if: always()
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add suite-results-windows.txt || true
+          git commit -m "suite results (windows)" || echo "nothing to commit"
+          git push || echo "push failed"
+
       - name: Upload suite logs
         if: always()
         uses: actions/upload-artifact@v4
@@ -92,6 +108,8 @@ jobs:
         shell: bash
         run: |
           cd src
+          RES="$GITHUB_WORKSPACE/suite-results-windows.txt"
+          : > "$RES"
           run_suite() {
             name="$1"; shift
             echo "=== SUITE $name ==="
@@ -99,7 +117,8 @@ jobs:
             "$@" 2>&1 | tee "/tmp/$name.log"
             rc=${PIPESTATUS[0]}
             set -e
-            echo "SUITE-RESULT: $name rc=$rc"
+            echo "SUITE-RESULT: $name rc=$rc" | tee -a "$RES"
+            grep -E "^(FAIL|ERROR|Traceback|SKIP)" "/tmp/$name.log" | head -15 | sed 's/^/    /' >> "$RES" || true
             { echo "#### $name — rc=$rc"; echo '```'; tail -12 "/tmp/$name.log"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           }
           set -e
@@ -107,6 +126,16 @@ jobs:
             run_suite "$t" python "$t"
           done
           run_suite "cdp_test.mjs" node cdp_test.mjs
+      - name: Commit suite results
+        if: always()
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add suite-results-linux.txt || true
+          git commit -m "suite results (linux)" || echo "nothing to commit"
+          git push || echo "push failed"
+
       - name: Upload suite logs
         if: always()
         uses: actions/upload-artifact@v4
